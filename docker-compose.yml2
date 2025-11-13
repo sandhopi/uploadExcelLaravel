@@ -1,0 +1,65 @@
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - QUEUE_CONNECTION=redis
+      - REDIS_HOST=redis
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+    networks:
+      - laravel
+    command: php artisan serve --host=0.0.0.0 --port=8000
+
+#   worker:
+#     build:
+#       context: .
+#       dockerfile: Dockerfile
+#     container_name: laravel_worker
+#     restart: unless-stopped
+#     working_dir: /var/www/html
+#     depends_on:
+#       - redis
+#     networks:
+#       - laravel
+#     command: php artisan queue:work redis
+
+  websockets:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel_websockets
+    restart: unless-stopped
+    working_dir: /var/www/html
+    depends_on:
+      - redis
+    networks:
+      - laravel
+    ports:
+      - "6001:6001"
+    command: php artisan websockets:serve
+
+  redis:
+    image: redis:alpine
+    container_name: laravel_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - laravel
+
+networks:
+  laravel:
+    driver: bridge
